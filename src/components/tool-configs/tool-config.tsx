@@ -13,11 +13,11 @@ import { useState } from "react";
 interface ToolConfigProps {
   tool: PDFTool;
   filesCount: number;
-  onProcess: (options: any) => void;
+  onProcess: (options: Record<string, unknown>) => void;
 }
 
 export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
-  const [config, setConfig] = useState<any>({});
+  const [config, setConfig] = useState<Record<string, unknown>>({});
 
   const handleProcess = () => {
     onProcess(config);
@@ -45,7 +45,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
             <div>
               <Label htmlFor="split-type">Split Method</Label>
               <Select 
-                value={config.type || 'pages'} 
+                value={String(config.type || 'pages')} 
                 onValueChange={(value) => setConfig({...config, type: value})}
               >
                 <SelectTrigger>
@@ -64,7 +64,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
                 <Input
                   id="page-ranges"
                   placeholder="1-3,5-7"
-                  value={config.rangeInput || ''}
+                  value={String(config.rangeInput || '')}
                   onChange={(e) => setConfig({...config, rangeInput: e.target.value})}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
@@ -81,7 +81,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
             <div>
               <Label>Compression Quality</Label>
               <Select 
-                value={config.quality || 'medium'} 
+                value={String(config.quality || 'medium')} 
                 onValueChange={(value) => setConfig({...config, quality: value})}
               >
                 <SelectTrigger>
@@ -99,7 +99,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
               <input
                 type="checkbox"
                 id="remove-metadata"
-                checked={config.removeMetadata || false}
+                checked={Boolean(config.removeMetadata)}
                 onChange={(e) => setConfig({...config, removeMetadata: e.target.checked})}
                 className="rounded"
               />
@@ -133,7 +133,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
             <div>
               <Label>Pages to Rotate</Label>
               <Select 
-                value={config.pages || 'all'} 
+                value={String(config.pages || 'all')} 
                 onValueChange={(value) => setConfig({...config, pages: value})}
               >
                 <SelectTrigger>
@@ -152,7 +152,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
                 <Input
                   id="custom-pages"
                   placeholder="1,3,5"
-                  value={config.customPages || ''}
+                  value={String(config.customPages || '')}
                   onChange={(e) => setConfig({...config, customPages: e.target.value})}
                 />
               </div>
@@ -168,7 +168,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
               <Input
                 id="watermark-text"
                 placeholder="CONFIDENTIAL"
-                value={config.text || ''}
+                value={String(config.text || '')}
                 onChange={(e) => setConfig({...config, text: e.target.value})}
               />
             </div>
@@ -177,7 +177,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
               <div>
                 <Label>Position</Label>
                 <Select 
-                  value={config.position || 'center'} 
+                  value={String(config.position || 'center')} 
                   onValueChange={(value) => setConfig({...config, position: value})}
                 >
                   <SelectTrigger>
@@ -223,7 +223,7 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
                 id="password"
                 type="password"
                 placeholder="Enter password"
-                value={config.userPassword || ''}
+                value={String(config.userPassword || '')}
                 onChange={(e) => setConfig({...config, userPassword: e.target.value})}
               />
               <p className="text-xs text-muted-foreground mt-1">
@@ -251,9 +251,9 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
   const isConfigValid = () => {
     switch (tool.id) {
       case 'watermark':
-        return config.text && config.text.trim().length > 0;
+        return config.text && String(config.text).trim().length > 0;
       case 'protect':
-        return config.userPassword && config.userPassword.length > 0;
+        return config.userPassword && String(config.userPassword).length > 0;
       default:
         return true;
     }

@@ -1,4 +1,4 @@
-import { PDFDocument, PDFPage } from 'pdf-lib';
+import { PDFDocument } from 'pdf-lib';
 import { ProcessedFile } from '@/types/pdf';
 
 export interface CompressOptions {

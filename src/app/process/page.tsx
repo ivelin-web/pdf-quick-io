@@ -39,7 +39,7 @@ export default function ProcessPage() {
     setCurrentStage('configure');
   };
 
-  const handleProcessStart = async (options: any) => {
+  const handleProcessStart = async (options: unknown) => {
     if (!selectedTool || files.length === 0) return;
 
     setCurrentStage('processing');
@@ -50,36 +50,53 @@ export default function ProcessPage() {
     });
 
     try {
-      const processedOptions = prepareOptions(selectedTool, options);
+      const processedOptions = prepareOptions(selectedTool, options as Record<string, unknown>);
       const processingResult = await processor.processPDF(selectedTool, files, processedOptions);
       
       setResult(processingResult);
       setCurrentStage('complete');
     } catch (error) {
+      console.error('Processing error:', error);
       setProgress({
         stage: 'error',
         progress: 0,
         message: error instanceof Error ? error.message : 'Processing failed'
       });
+      // Keep files so user doesn't lose their work
+      setCurrentStage('configure');
     }
   };
 
-  const prepareOptions = (tool: PDFTool, config: any) => {
+  const prepareOptions = (tool: PDFTool, config: Record<string, unknown>) => {
     switch (tool.id) {
       case 'split':
         if (config.type === 'range' && config.rangeInput) {
-          const ranges = config.rangeInput.split(',').map((range: string) => {
+          // Validate and sanitize range input
+          const cleanInput = String(config.rangeInput || '').replace(/[^\d,-]/g, '');
+          const ranges = cleanInput.split(',').map((range: string) => {
             const [start, end] = range.trim().split('-').map(Number);
-            return { start, end: end || start };
-          });
+            const validStart = Math.max(1, start || 1);
+            const validEnd = Math.max(validStart, end || validStart);
+            return { start: validStart, end: validEnd };
+          }).filter((range) => !isNaN(range.start));
           return { type: 'range', ranges };
         }
-        return { type: 'pages', pages: Array.from({ length: 100 }, (_, i) => i + 1) }; // Will be limited by actual page count
+        return { type: 'pages', pages: Array.from({ length: 100 }, (_, i) => i + 1) };
         
       case 'rotate':
-        const pages = config.pages === 'all' ? 'all' : 
-                     config.customPages ? config.customPages.split(',').map(Number) : 'all';
-        return { pages, rotation: config.rotation || 90 };
+        const rotation = [90, 180, 270].includes(Number(config.rotation)) ? Number(config.rotation) : 90;
+        if (config.pages === 'all') {
+          return { pages: 'all', rotation };
+        }
+        // Validate custom pages input
+        const cleanPages = String(config.customPages || '').replace(/[^\d,]/g, '');
+        const pages = cleanPages ? cleanPages.split(',').map(Number).filter((n: number) => n > 0) : 'all';
+        return { pages: pages.length > 0 ? pages : 'all', rotation };
+        
+      case 'watermark':
+        // Sanitize watermark text
+        const text = String(config.text || '').slice(0, 100); // Limit length
+        return { ...config, text };
         
       default:
         return config;

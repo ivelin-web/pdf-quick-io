@@ -65,7 +65,7 @@ export function TrustBadges() {
         <div className="mt-16 text-center">
           <div className="inline-flex items-center px-8 py-4 rounded-2xl bg-primary/5 border border-primary/20">
             <p className="text-lg font-medium text-primary">
-              "Professional PDF tools without the enterprise price"
+              &ldquo;Professional PDF tools without the enterprise price&rdquo;
             </p>
           </div>
         </div>

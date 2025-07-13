@@ -1,11 +1,53 @@
-import { createWorker } from 'tesseract.js';
-import { Document, Packer, Paragraph, TextRun, PageOrientation } from 'docx';
-import { saveAs } from 'file-saver';
-import * as pdfjsLib from 'pdfjs-dist';
 import { ProcessedFile } from '@/types/pdf';
 
-// Set up PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+// Dynamic imports to avoid SSR issues
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let pdfjsLib: any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let createWorker: any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let Document: any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let Packer: any; 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let Paragraph: any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let TextRun: any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let PageOrientation: any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let saveAs: any;
+
+// Initialize libraries only in browser
+const initLibraries = async () => {
+  if (typeof window === 'undefined') return false;
+  
+  if (!pdfjsLib) {
+    pdfjsLib = await import('pdfjs-dist');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+  }
+  
+  if (!createWorker) {
+    const tesseract = await import('tesseract.js');
+    createWorker = tesseract.createWorker;
+  }
+  
+  if (!Document) {
+    const docx = await import('docx');
+    Document = docx.Document;
+    Packer = docx.Packer;
+    Paragraph = docx.Paragraph;
+    TextRun = docx.TextRun;
+    PageOrientation = docx.PageOrientation;
+  }
+  
+  if (!saveAs) {
+    const fileSaver = await import('file-saver');
+    saveAs = fileSaver.saveAs;
+  }
+  
+  return true;
+};
 
 export interface ConversionProgress {
   stage: 'extracting' | 'ocr' | 'generating' | 'complete' | 'error';
@@ -177,6 +219,12 @@ export async function convertPdfToWord(file: ProcessedFile, options: ConversionO
   const { onProgress } = options;
 
   try {
+    // Initialize libraries first
+    const initialized = await initLibraries();
+    if (!initialized) {
+      throw new Error('Cannot initialize libraries in server environment');
+    }
+
     onProgress?.({
       stage: 'extracting',
       progress: 0,

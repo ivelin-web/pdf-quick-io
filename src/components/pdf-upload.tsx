@@ -23,6 +23,10 @@ export function PDFUpload({ onFilesUpload, maxFiles = 10, maxSize = 50 }: PDFUpl
       return `${file.name} is not a PDF file`;
     }
     
+    if (file.size < 100) {
+      return `${file.name} is too small to be a valid PDF`;
+    }
+    
     if (file.size > maxSize * 1024 * 1024) {
       return `${file.name} is too large (max ${maxSize}MB)`;
     }
@@ -57,7 +61,7 @@ export function PDFUpload({ onFilesUpload, maxFiles = 10, maxSize = 50 }: PDFUpl
           type: file.type,
           data: arrayBuffer,
         });
-      } catch (err) {
+      } catch {
         newErrors.push(`Failed to read ${file.name}`);
       }
     }
@@ -71,7 +75,7 @@ export function PDFUpload({ onFilesUpload, maxFiles = 10, maxSize = 50 }: PDFUpl
       setUploadedFiles(allFiles);
       onFilesUpload(allFiles);
     }
-  }, [uploadedFiles, maxFiles, maxSize, onFilesUpload]);
+  }, [uploadedFiles, maxFiles, onFilesUpload, validateFile]);
 
   const removeFile = (index: number) => {
     const newFiles = uploadedFiles.filter((_, i) => i !== index);

@@ -1,11 +1,12 @@
 import { ProcessedFile, PDFTool, ProcessingProgress } from '@/types/pdf';
 import { mergePDFs } from './merge';
-import { splitPDF, splitIntoPages, SplitOptions } from './split';
+import { splitPDF, SplitOptions } from './split';
 import { compressPDF, CompressOptions } from './compress';
 import { rotatePDF, RotateOptions } from './rotate';
 import { addWatermark, WatermarkOptions } from './watermark';
 import { protectPDF, ProtectionOptions } from './protect';
-import { convertPdfToWord, ConversionOptions } from './pdf-to-word';
+// Import type only to avoid SSR issues
+import type { ConversionOptions } from './pdf-to-word';
 
 export interface ProcessingResult {
   success: boolean;
@@ -30,8 +31,20 @@ export class PDFProcessor {
     }
   }
 
-  async processPDF(tool: PDFTool, files: ProcessedFile[], options?: any): Promise<ProcessingResult> {
+  async processPDF(tool: PDFTool, files: ProcessedFile[], options?: unknown): Promise<ProcessingResult> {
     try {
+      // Validate file sizes before processing
+      const maxSize = 50 * 1024 * 1024; // 50MB limit
+      const oversizedFiles = files.filter(file => file.size > maxSize);
+      if (oversizedFiles.length > 0) {
+        throw new Error(`Files too large. Maximum size is 50MB. Found: ${oversizedFiles.map(f => f.name).join(', ')}`);
+      }
+
+      // Validate file data exists
+      if (files.some(file => !file.data)) {
+        throw new Error('Invalid file data. Please re-upload your files.');
+      }
+
       this.updateProgress('processing', 0, `Starting ${tool.name}...`);
 
       switch (tool.id) {
@@ -39,31 +52,33 @@ export class PDFProcessor {
           return await this.handleMerge(files);
           
         case 'split':
-          return await this.handleSplit(files[0], options);
+          return await this.handleSplit(files[0], options as SplitOptions);
           
         case 'compress':
-          return await this.handleCompress(files[0], options);
+          return await this.handleCompress(files[0], options as CompressOptions);
           
         case 'rotate':
-          return await this.handleRotate(files[0], options);
+          return await this.handleRotate(files[0], options as RotateOptions);
           
         case 'watermark':
-          return await this.handleWatermark(files[0], options);
+          return await this.handleWatermark(files[0], options as WatermarkOptions);
           
         case 'protect':
-          return await this.handleProtect(files[0], options);
+          return await this.handleProtect(files[0], options as ProtectionOptions);
           
         case 'convert-word':
-          return await this.handleConvertToWord(files[0], options);
+          return await this.handleConvertToWord(files[0], options as ConversionOptions);
           
         default:
           throw new Error(`Tool ${tool.id} is not implemented yet`);
       }
     } catch (error) {
-      this.updateProgress('error', 0, error instanceof Error ? error.message : 'Unknown error');
+      console.error('PDF processing error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Processing failed';
+      this.updateProgress('error', 0, errorMessage);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Processing failed'
+        error: errorMessage
       };
     }
   }
@@ -195,6 +210,9 @@ export class PDFProcessor {
 
   private async handleConvertToWord(file: ProcessedFile, options: ConversionOptions): Promise<ProcessingResult> {
     this.updateProgress('processing', 10, 'Starting PDF to Word conversion...');
+    
+    // Dynamic import to avoid SSR issues
+    const { convertPdfToWord } = await import('./pdf-to-word');
     
     // Convert PDF to Word using OCR (this will handle its own progress updates and file download)
     await convertPdfToWord(file, {

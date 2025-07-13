@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts, degrees } from 'pdf-lib';
 import { ProcessedFile } from '@/types/pdf';
 
 export interface WatermarkOptions {
@@ -66,7 +66,7 @@ export async function addWatermark(file: ProcessedFile, options: WatermarkOption
         font,
         color: rgb(color.r, color.g, color.b),
         opacity,
-        rotate: { type: 'degrees', angle: rotation },
+        rotate: degrees(rotation),
       });
     }
 

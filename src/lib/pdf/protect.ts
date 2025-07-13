@@ -21,7 +21,7 @@ export async function protectPDF(file: ProcessedFile, options: ProtectionOptions
     throw new Error('No file data provided');
   }
 
-  const { userPassword, ownerPassword, permissions } = options;
+  const { userPassword, ownerPassword } = options;
 
   if (!userPassword && !ownerPassword) {
     throw new Error('At least one password (user or owner) must be provided');
