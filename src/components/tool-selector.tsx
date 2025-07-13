@@ -52,7 +52,6 @@ export function ToolSelector({ onToolSelect, selectedTool, filesCount }: ToolSel
       case 'compress':
       case 'rotate':
       case 'watermark':
-      case 'protect':
       case 'convert-word':
         return filesCount === 1 ? { available: true, reason: '' } : 
                { available: false, reason: 'Works with single file only' };

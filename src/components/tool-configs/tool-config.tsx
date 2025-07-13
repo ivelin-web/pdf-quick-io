@@ -214,30 +214,6 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
           </div>
         );
 
-      case 'protect':
-        return (
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter password"
-                value={String(config.userPassword || '')}
-                onChange={(e) => setConfig({...config, userPassword: e.target.value})}
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                This password will be required to open the PDF
-              </p>
-            </div>
-
-            <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-              <p className="text-xs text-yellow-800 dark:text-yellow-200">
-                ⚠️ Note: This is a basic password protection implementation. For maximum security, consider using specialized PDF encryption tools.
-              </p>
-            </div>
-          </div>
-        );
 
       default:
         return (
@@ -252,8 +228,6 @@ export function ToolConfig({ tool, filesCount, onProcess }: ToolConfigProps) {
     switch (tool.id) {
       case 'watermark':
         return config.text && String(config.text).trim().length > 0;
-      case 'protect':
-        return config.userPassword && String(config.userPassword).length > 0;
       default:
         return true;
     }

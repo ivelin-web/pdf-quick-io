@@ -56,13 +56,6 @@ export const PDF_TOOLS: PDFTool[] = [
     category: 'edit'
   },
   {
-    id: 'protect',
-    name: 'Protect PDF',
-    description: 'Add password protection',
-    icon: 'Lock',
-    category: 'security'
-  },
-  {
     id: 'convert-word',
     name: 'PDF to Word',
     description: 'Convert PDF to Word document',

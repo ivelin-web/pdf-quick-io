@@ -4,7 +4,6 @@ import { splitPDF, SplitOptions } from './split';
 import { compressPDF, CompressOptions } from './compress';
 import { rotatePDF, RotateOptions } from './rotate';
 import { addWatermark, WatermarkOptions } from './watermark';
-import { protectPDF, ProtectionOptions } from './protect';
 // Import type only to avoid SSR issues
 import type { ConversionOptions } from './pdf-to-word';
 
@@ -63,8 +62,6 @@ export class PDFProcessor {
         case 'watermark':
           return await this.handleWatermark(files[0], options as WatermarkOptions);
           
-        case 'protect':
-          return await this.handleProtect(files[0], options as ProtectionOptions);
           
         case 'convert-word':
           return await this.handleConvertToWord(files[0], options as ConversionOptions);
@@ -188,25 +185,6 @@ export class PDFProcessor {
     };
   }
 
-  private async handleProtect(file: ProcessedFile, options: ProtectionOptions): Promise<ProcessingResult> {
-    this.updateProgress('processing', 25, 'Adding password protection...');
-    
-    const result = await protectPDF(file, options);
-    
-    this.updateProgress('processing', 75, 'Finalizing protected PDF...');
-    
-    const filename = file.name.replace('.pdf', '_protected.pdf');
-    
-    this.updateProgress('complete', 100, 'Password protection added!');
-    
-    return {
-      success: true,
-      files: [result],
-      filenames: [filename],
-      originalSize: file.size,
-      compressedSize: result.length
-    };
-  }
 
   private async handleConvertToWord(file: ProcessedFile, options: ConversionOptions): Promise<ProcessingResult> {
     this.updateProgress('processing', 10, 'Starting PDF to Word conversion...');
