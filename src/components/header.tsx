@@ -30,8 +30,10 @@ export function Header() {
             <Button variant="ghost" size="sm" className="hidden sm:inline-flex cursor-pointer">
               Sign In
             </Button>
-            <Button size="sm" className="font-medium cursor-pointer">
-              Get Started Free
+            <Button asChild size="sm" className="font-medium cursor-pointer">
+              <a href="/process">
+                Get Started Free
+              </a>
             </Button>
           </div>
         </div>

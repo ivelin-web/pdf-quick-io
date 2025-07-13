@@ -37,12 +37,16 @@ export function HeroSection() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <Button size="lg" className="text-lg px-10 py-6 h-auto font-semibold shadow-lg hover:shadow-xl transition-all cursor-pointer">
-              Start Processing Free
-              <ArrowRight className="ml-2 h-5 w-5" />
+            <Button asChild size="lg" className="text-lg px-10 py-6 h-auto font-semibold shadow-lg hover:shadow-xl transition-all cursor-pointer">
+              <a href="/process">
+                Start Processing Free
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </a>
             </Button>
-            <Button variant="outline" size="lg" className="text-lg px-10 py-6 h-auto font-medium cursor-pointer">
-              See Tools
+            <Button asChild variant="outline" size="lg" className="text-lg px-10 py-6 h-auto font-medium cursor-pointer">
+              <a href="#tools">
+                See Tools
+              </a>
             </Button>
           </div>
 

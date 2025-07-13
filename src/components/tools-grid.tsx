@@ -42,10 +42,10 @@ export function ToolsGrid() {
             const IconComponent = iconMap[tool.icon as keyof typeof iconMap] || FileText;
             
             return (
-              <Card 
-                key={tool.id} 
-                className="group relative hover:shadow-2xl transition-all duration-300 cursor-pointer border-border/50 hover:border-primary/30 hover:-translate-y-1 bg-background/50 backdrop-blur-sm"
-              >
+              <a key={tool.id} href="/process">
+                <Card 
+                  className="group relative hover:shadow-2xl transition-all duration-300 cursor-pointer border-border/50 hover:border-primary/30 hover:-translate-y-1 bg-background/50 backdrop-blur-sm"
+                >
                 <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-lg" />
                 
                 <CardHeader className="pb-4 relative">
@@ -66,7 +66,8 @@ export function ToolsGrid() {
                     {tool.description}
                   </CardDescription>
                 </CardContent>
-              </Card>
+                </Card>
+              </a>
             );
           })}
         </div>
