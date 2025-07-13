@@ -16,7 +16,7 @@ export function TrustBadges() {
             Security & Privacy First
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Join 50,000+ professionals who trust PDFQuick.io for secure document processing
+            Join thousands of professionals who trust PDFQuick.io for secure document processing
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export function TrustBadges() {
             <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-orange-500/10 to-orange-600/20 flex items-center justify-center group-hover:scale-110 transition-transform border border-orange-500/20">
               <Users className="h-10 w-10 text-orange-600" />
             </div>
-            <h3 className="font-bold text-lg mb-2">50k+ Users</h3>
+            <h3 className="font-bold text-lg mb-2">Growing Community</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Trusted by professionals worldwide
             </p>

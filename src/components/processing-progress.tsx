@@ -33,7 +33,7 @@ export function ProcessingProgressComponent({ progress, fileName, toolName }: Pr
       case 'uploading':
         return 'Uploading files...';
       case 'processing':
-        return `Processing with ${toolName || 'tool'}...`;
+        return `Processing with ${toolName || 'selected tool'}...`;
       case 'complete':
         return 'Processing complete!';
       case 'error':

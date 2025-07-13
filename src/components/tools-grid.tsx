@@ -75,7 +75,7 @@ export function ToolsGrid() {
         <div className="text-center mt-16">
           <div className="inline-flex items-center px-6 py-3 rounded-full bg-muted/50 border border-border/50">
             <p className="text-sm text-muted-foreground">
-              🚀 More tools coming soon: OCR, Digital Signatures, Form Filling
+              🚀 More tools coming soon: Password Protection, Digital Signatures, Form Filling
             </p>
           </div>
         </div>

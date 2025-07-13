@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Heart } from "lucide-react";
+import { FileText } from "lucide-react";
 import Link from "next/link";
 
 export function Footer() {
@@ -16,17 +16,14 @@ export function Footer() {
           </Link>
 
           <div className="flex items-center space-x-8 text-sm text-muted-foreground">
-            <a href="#" className="hover:text-primary transition-colors cursor-pointer">Privacy</a>
-            <a href="#" className="hover:text-primary transition-colors cursor-pointer">Terms</a>
-            <a href="#" className="hover:text-primary transition-colors cursor-pointer">Support</a>
+            <a href="/privacy" className="hover:text-primary transition-colors cursor-pointer">Privacy</a>
+            <a href="/terms" className="hover:text-primary transition-colors cursor-pointer">Terms</a>
           </div>
         </div>
 
         <div className="border-t pt-8 mt-8 text-center">
           <p className="text-sm text-muted-foreground flex items-center justify-center space-x-1">
-            <span>© 2024 PDFQuick.io. Built with</span>
-            <Heart className="h-3 w-3 text-red-500 fill-current" />
-            <span>for productivity.</span>
+            <span>© 2025 PDFQuick.io. Professional PDF tools for modern workflows.</span>
           </p>
         </div>
       </div>

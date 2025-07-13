@@ -16,7 +16,7 @@ export function HeroSection() {
           <div className="flex justify-center mb-8">
             <Badge variant="secondary" className="px-4 py-2 text-sm font-medium">
               <Star className="h-3 w-3 mr-1 fill-yellow-400 text-yellow-400" />
-              Trusted by 50,000+ professionals worldwide
+              Trusted by professionals worldwide
             </Badge>
           </div>
 
