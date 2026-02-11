@@ -4,6 +4,8 @@ import { splitPDF, SplitOptions } from './split';
 import { compressPDF, CompressOptions } from './compress';
 import { rotatePDF, RotateOptions } from './rotate';
 import { addWatermark, WatermarkOptions } from './watermark';
+import { addTextWatermarkToPDF } from './add-watermark-text';
+import { PlanManager } from '@/lib/pricing';
 // Import type only to avoid SSR issues
 import type { ConversionOptions } from './pdf-to-word';
 
@@ -32,11 +34,24 @@ export class PDFProcessor {
 
   async processPDF(tool: PDFTool, files: ProcessedFile[], options?: unknown): Promise<ProcessingResult> {
     try {
-      // Validate file sizes before processing
-      const maxSize = 50 * 1024 * 1024; // 50MB limit
+      // Get current user plan limits
+      const limits = PlanManager.getCurrentLimits();
+      
+      // Validate file count
+      if (files.length > limits.maxFiles) {
+        throw new Error(`Too many files. Your plan allows up to ${limits.maxFiles} files. Upgrade for more capacity.`);
+      }
+
+      // Validate file sizes based on plan
+      const maxSize = limits.maxFileSizeMB * 1024 * 1024;
       const oversizedFiles = files.filter(file => file.size > maxSize);
       if (oversizedFiles.length > 0) {
-        throw new Error(`Files too large. Maximum size is 50MB. Found: ${oversizedFiles.map(f => f.name).join(', ')}`);
+        throw new Error(`Files too large. Your plan allows up to ${limits.maxFileSizeMB}MB per file. Found: ${oversizedFiles.map(f => f.name).join(', ')}`);
+      }
+
+      // Check OCR access for PDF to Word conversion
+      if (tool.id === 'convert-word' && !limits.hasOCR) {
+        throw new Error('PDF to Word conversion with OCR requires Pro plan. Please upgrade to access this feature.');
       }
 
       // Validate file data exists
@@ -84,9 +99,21 @@ export class PDFProcessor {
     this.updateProgress('processing', 25, 'Merging PDF files...');
     
     const originalSize = files.reduce((sum, file) => sum + file.size, 0);
-    const result = await mergePDFs(files);
+    let result = await mergePDFs(files);
     
-    this.updateProgress('processing', 75, 'Finalizing merged PDF...');
+    this.updateProgress('processing', 60, 'Finalizing merged PDF...');
+    
+    // Add watermark if user is on free plan
+    const limits = PlanManager.getCurrentLimits();
+    if (limits.hasWatermark) {
+      this.updateProgress('processing', 75, 'Adding watermark...');
+      result = await addTextWatermarkToPDF(result, {
+        text: 'Processed with PDFQuick.io',
+        opacity: 0.4,
+        fontSize: 18,
+        position: 'bottom-center'
+      });
+    }
     
     const filename = `merged_${Date.now()}.pdf`;
     
@@ -104,9 +131,23 @@ export class PDFProcessor {
   private async handleSplit(file: ProcessedFile, options: SplitOptions): Promise<ProcessingResult> {
     this.updateProgress('processing', 25, 'Analyzing PDF structure...');
     
-    const results = await splitPDF(file, options);
+    let results = await splitPDF(file, options);
     
-    this.updateProgress('processing', 75, 'Creating split files...');
+    this.updateProgress('processing', 60, 'Creating split files...');
+    
+    // Add watermark if user is on free plan
+    const limits = PlanManager.getCurrentLimits();
+    if (limits.hasWatermark) {
+      this.updateProgress('processing', 75, 'Adding watermarks...');
+      results = await Promise.all(results.map(result => 
+        addTextWatermarkToPDF(result, {
+          text: 'Processed with PDFQuick.io',
+          opacity: 0.4,
+          fontSize: 18,
+          position: 'bottom-center'
+        })
+      ));
+    }
     
     const baseName = file.name.replace('.pdf', '');
     const filenames = results.map((_, index) => `${baseName}_part_${index + 1}.pdf`);
@@ -125,9 +166,30 @@ export class PDFProcessor {
     this.updateProgress('processing', 25, 'Analyzing PDF for compression...');
     
     const originalSize = file.size;
-    const result = await compressPDF(file, options);
+    const limits = PlanManager.getCurrentLimits();
     
-    this.updateProgress('processing', 75, 'Optimizing file size...');
+    // Use plan-based compression settings
+    const compressionOptions: CompressOptions = {
+      ...options,
+      quality: limits.compressionQuality,
+      removeMetadata: limits.hasAdvancedCompression,
+      optimizeImages: limits.hasAdvancedCompression,
+    };
+    
+    let result = await compressPDF(file, compressionOptions);
+    
+    this.updateProgress('processing', 60, 'Optimizing file size...');
+    
+    // Add watermark if user is on free plan
+    if (limits.hasWatermark) {
+      this.updateProgress('processing', 75, 'Adding watermark...');
+      result = await addTextWatermarkToPDF(result, {
+        text: 'Processed with PDFQuick.io',
+        opacity: 0.4,
+        fontSize: 18,
+        position: 'bottom-center'
+      });
+    }
     
     const compressedSize = result.length;
     const compressionRatio = Math.round(((originalSize - compressedSize) / originalSize) * 100);
@@ -148,9 +210,21 @@ export class PDFProcessor {
   private async handleRotate(file: ProcessedFile, options: RotateOptions): Promise<ProcessingResult> {
     this.updateProgress('processing', 25, 'Rotating PDF pages...');
     
-    const result = await rotatePDF(file, options);
+    let result = await rotatePDF(file, options);
     
-    this.updateProgress('processing', 75, 'Finalizing rotated PDF...');
+    this.updateProgress('processing', 60, 'Finalizing rotated PDF...');
+    
+    // Add watermark if user is on free plan
+    const limits = PlanManager.getCurrentLimits();
+    if (limits.hasWatermark) {
+      this.updateProgress('processing', 75, 'Adding watermark...');
+      result = await addTextWatermarkToPDF(result, {
+        text: 'Processed with PDFQuick.io',
+        opacity: 0.4,
+        fontSize: 18,
+        position: 'bottom-center'
+      });
+    }
     
     const filename = file.name.replace('.pdf', '_rotated.pdf');
     
@@ -166,11 +240,23 @@ export class PDFProcessor {
   }
 
   private async handleWatermark(file: ProcessedFile, options: WatermarkOptions): Promise<ProcessingResult> {
-    this.updateProgress('processing', 25, 'Adding watermark...');
+    this.updateProgress('processing', 25, 'Adding custom watermark...');
     
-    const result = await addWatermark(file, options);
+    let result = await addWatermark(file, options);
     
-    this.updateProgress('processing', 75, 'Finalizing watermarked PDF...');
+    this.updateProgress('processing', 60, 'Finalizing watermarked PDF...');
+    
+    // Add service watermark if user is on free plan (in addition to custom watermark)
+    const limits = PlanManager.getCurrentLimits();
+    if (limits.hasWatermark) {
+      this.updateProgress('processing', 75, 'Adding service watermark...');
+      result = await addTextWatermarkToPDF(result, {
+        text: 'Processed with PDFQuick.io',
+        opacity: 0.3,
+        fontSize: 16,
+        position: 'bottom-right'
+      });
+    }
     
     const filename = file.name.replace('.pdf', '_watermarked.pdf');
     

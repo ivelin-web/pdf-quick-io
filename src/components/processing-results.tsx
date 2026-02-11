@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ProcessingResult } from "@/lib/pdf/processor";
-import { Download, FileText, RotateCcw, TrendingDown } from "lucide-react";
+import { Download, Eye, FileText, RotateCcw, TrendingDown } from "lucide-react";
+import { PdfPreviewModal } from "./pdf-preview-modal";
 
 interface ProcessingResultsProps {
   result: ProcessingResult;
@@ -13,6 +15,8 @@ interface ProcessingResultsProps {
 }
 
 export function ProcessingResults({ result, onDownload, onStartOver }: ProcessingResultsProps) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   if (!result.success) {
     return (
       <Card className="border-destructive/20 bg-destructive/5">
@@ -105,6 +109,12 @@ export function ProcessingResults({ result, onDownload, onStartOver }: Processin
             <Download className="mr-2 h-4 w-4" />
             Download {result.files?.length === 1 ? 'File' : `Files (${result.files?.length})`}
           </Button>
+          {result.files && result.files.length > 0 && (
+            <Button onClick={() => setPreviewOpen(true)} variant="outline" className="flex-1 font-medium">
+              <Eye className="mr-2 h-4 w-4" />
+              Preview
+            </Button>
+          )}
           <Button onClick={onStartOver} variant="outline" className="flex-1">
             <RotateCcw className="mr-2 h-4 w-4" />
             Process Another File
@@ -116,6 +126,15 @@ export function ProcessingResults({ result, onDownload, onStartOver }: Processin
           <p className="font-medium mb-1">🔒 Your Privacy is Protected</p>
           <p>All processing was done locally in your browser. Your files were never uploaded to our servers and will be automatically removed from memory when you close this page.</p>
         </div>
+        {/* Preview Modal */}
+        {result.files && result.filenames && (
+          <PdfPreviewModal
+            isOpen={previewOpen}
+            onClose={() => setPreviewOpen(false)}
+            files={result.files}
+            filenames={result.filenames}
+          />
+        )}
       </CardContent>
     </Card>
   );

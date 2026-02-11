@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { Upload, FileText, X, AlertCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ProcessedFile } from "@/types/pdf";
+import { PlanManager } from "@/lib/pricing";
 
 interface PDFUploadProps {
   onFilesUpload: (files: ProcessedFile[]) => void;
@@ -14,27 +15,35 @@ interface PDFUploadProps {
   maxSize?: number; // in MB
 }
 
-export function PDFUpload({ onFilesUpload, maxFiles = 10, maxSize = 50 }: PDFUploadProps) {
+export function PDFUpload({ onFilesUpload }: PDFUploadProps) {
   const [uploadedFiles, setUploadedFiles] = useState<ProcessedFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [planLimits, setPlanLimits] = useState(PlanManager.getCurrentLimits());
 
-  const validateFile = (file: File): string | null => {
-    if (file.type !== "application/pdf") {
-      return `${file.name} is not a PDF file`;
-    }
-    
-    if (file.size < 100) {
-      return `${file.name} is too small to be a valid PDF`;
-    }
-    
-    if (file.size > maxSize * 1024 * 1024) {
-      return `${file.name} is too large (max ${maxSize}MB)`;
-    }
+  useEffect(() => {
+    // Update limits when component mounts or plan changes
+    setPlanLimits(PlanManager.getCurrentLimits());
+  }, []);
 
-    return null;
-  };
+  const maxFiles = planLimits.maxFiles;
+  const maxSize = planLimits.maxFileSizeMB;
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    const validateFile = (file: File): string | null => {
+      if (file.type !== "application/pdf") {
+        return `${file.name} is not a PDF file`;
+      }
+      
+      if (file.size < 100) {
+        return `${file.name} is too small to be a valid PDF`;
+      }
+      
+      if (file.size > maxSize * 1024 * 1024) {
+        return `${file.name} is too large (max ${maxSize}MB)`;
+      }
+
+      return null;
+    };
     setErrors([]);
     const newErrors: string[] = [];
     const validFiles: ProcessedFile[] = [];
@@ -75,7 +84,7 @@ export function PDFUpload({ onFilesUpload, maxFiles = 10, maxSize = 50 }: PDFUpl
       setUploadedFiles(allFiles);
       onFilesUpload(allFiles);
     }
-  }, [uploadedFiles, maxFiles, onFilesUpload, validateFile]);
+  }, [uploadedFiles, maxFiles, maxSize, onFilesUpload]);
 
   const removeFile = (index: number) => {
     const newFiles = uploadedFiles.filter((_, i) => i !== index);

@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { PDFUpload } from "@/components/pdf-upload";
 import { ToolSelector } from "@/components/tool-selector";
 import { ToolConfig } from "@/components/tool-configs/tool-config";
-import { ProcessingProgressComponent } from "@/components/processing-progress";
+import { ProcessingAnimation } from "@/components/processing-animation";
 import { ProcessingResults } from "@/components/processing-results";
-import { ProcessedFile, PDFTool, ProcessingProgress } from "@/types/pdf";
+import { UpgradeModal } from "@/components/upgrade-modal";
+import { ProcessedFile, PDFTool } from "@/types/pdf";
 import { PDFProcessor, ProcessingResult, downloadProcessedFiles } from "@/lib/pdf/processor";
+import { PlanManager, type PlanType } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -20,8 +22,24 @@ export default function ProcessPage() {
   const [files, setFiles] = useState<ProcessedFile[]>([]);
   const [selectedTool, setSelectedTool] = useState<PDFTool | undefined>();
   const [currentStage, setCurrentStage] = useState<ProcessingStage>('upload');
-  const [progress, setProgress] = useState<ProcessingProgress>({ stage: 'uploading', progress: 0 });
   const [result, setResult] = useState<ProcessingResult | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [suggestedPlan, setSuggestedPlan] = useState<PlanType | undefined>();
+  const [animationDone, setAnimationDone] = useState(false);
+  const [processingDone, setProcessingDone] = useState(false);
+  const [pendingResult, setPendingResult] = useState<ProcessingResult | null>(null);
+
+  // Transition to complete only when both animation and processing are done
+  useEffect(() => {
+    if (animationDone && processingDone && pendingResult) {
+      setResult(pendingResult);
+      setCurrentStage('complete');
+    }
+  }, [animationDone, processingDone, pendingResult]);
+
+  const handleAnimationComplete = useCallback(() => {
+    setAnimationDone(true);
+  }, []);
 
   const handleFilesUpload = (uploadedFiles: ProcessedFile[]) => {
     setFiles(uploadedFiles);
@@ -43,25 +61,35 @@ export default function ProcessPage() {
     if (!selectedTool || files.length === 0) return;
 
     setCurrentStage('processing');
-    setProgress({ stage: 'processing', progress: 0 });
+    setAnimationDone(false);
+    setProcessingDone(false);
+    setPendingResult(null);
 
-    const processor = new PDFProcessor((progressUpdate) => {
-      setProgress(progressUpdate);
+    const processor = new PDFProcessor(() => {
+      // Progress updates handled by animation component
     });
 
     try {
       const processedOptions = prepareOptions(selectedTool, options as Record<string, unknown>);
       const processingResult = await processor.processPDF(selectedTool, files, processedOptions);
-      
-      setResult(processingResult);
-      setCurrentStage('complete');
+
+      setPendingResult(processingResult);
+      setProcessingDone(true);
     } catch (error) {
       console.error('Processing error:', error);
-      setProgress({
-        stage: 'error',
-        progress: 0,
-        message: error instanceof Error ? error.message : 'Processing failed'
-      });
+
+      // Check if it's a plan limitation error and suggest upgrade
+      const errorMessage = error instanceof Error ? error.message : 'Processing failed';
+      if (errorMessage.includes('upgrade') || errorMessage.includes('plan') || errorMessage.includes('Pro plan')) {
+        // Suggest appropriate plan based on error
+        if (errorMessage.includes('OCR') || errorMessage.includes('PDF to Word')) {
+          setSuggestedPlan('pro');
+        } else if (errorMessage.includes('files') || errorMessage.includes('size')) {
+          setSuggestedPlan('basic');
+        }
+        setShowUpgradeModal(true);
+      }
+
       // Keep files so user doesn't lose their work
       setCurrentStage('configure');
     }
@@ -113,8 +141,10 @@ export default function ProcessPage() {
     setFiles([]);
     setSelectedTool(undefined);
     setCurrentStage('upload');
-    setProgress({ stage: 'uploading', progress: 0 });
     setResult(null);
+    setAnimationDone(false);
+    setProcessingDone(false);
+    setPendingResult(null);
   };
 
   return (
@@ -164,8 +194,6 @@ export default function ProcessPage() {
             <div className="ml-12">
               <PDFUpload 
                 onFilesUpload={handleFilesUpload}
-                maxFiles={10}
-                maxSize={50}
               />
             </div>
           </section>
@@ -239,10 +267,11 @@ export default function ProcessPage() {
               </div>
               
               <div className="ml-12">
-                <ProcessingProgressComponent 
-                  progress={progress}
-                  fileName={files[0]?.name}
-                  toolName={selectedTool?.name}
+                <ProcessingAnimation
+                  toolId={selectedTool?.id || 'merge'}
+                  toolName={selectedTool?.name || 'Tool'}
+                  fileName={files[0]?.name || 'document.pdf'}
+                  onComplete={handleAnimationComplete}
                 />
               </div>
             </section>
@@ -276,6 +305,17 @@ export default function ProcessPage() {
       </main>
       
       <Footer />
+      
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => {
+          setShowUpgradeModal(false);
+          setSuggestedPlan(undefined);
+        }}
+        currentPlan={PlanManager.getUserPlan().type}
+        suggestedPlan={suggestedPlan}
+      />
     </div>
   );
 }
